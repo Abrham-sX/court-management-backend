@@ -1,0 +1,59 @@
+// server.js
+const express = require('express');
+const cors = require('cors');
+const sequelize = require('./config/database');
+require('dotenv').config();
+
+
+// ... after other middleware
+
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+app.use('/uploads', express.static('uploads')); // for file access
+
+// Import routes (fixed folder typo)
+const newsRoutes = require('./routes/newsRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const authRoutes = require('./routes/authRoutes');
+const caseRoutes = require('./routes/caseRoutes');
+const hearingRoutes = require('./routes/hearingRoutes');
+const documentRoutes = require('./routes/documentRoutes');
+const complaintRoutes = require('./routes/complaintRoutes');
+const judgmentRoutes = require('./routes/judgmentRoutes');
+const userRoutes = require('./routes/userRoutes');
+const reportRoutes = require('./routes/reportRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const clerkRoutes = require('./routes/clerkRoutes');
+const judgeRoutes = require('./routes/judgeRoutes');
+const lawyerRoutes = require('./routes/lawyerRoutes');
+const activityLogger = require('./middleware/activityLogger');
+
+// Use routes
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(activityLogger);
+app.use('/api/admin', adminRoutes);
+app.use('/api/clerk', clerkRoutes);
+app.use('/api/judge', judgeRoutes);
+app.use('/api/lawyer', lawyerRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/cases', caseRoutes);
+app.use('/api/hearings', hearingRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/complaints', complaintRoutes);
+app.use('/api/judgments', judgmentRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/news', newsRoutes);
+app.use('/api/notifications', notificationRoutes);
+
+
+// Sync database and start server
+sequelize.sync({ alter: true }).then(() => {
+    console.log('Database synced');
+    app.listen(process.env.PORT || 5000, () => {
+        console.log(`Server running on port ${process.env.PORT || 5000}`);
+    });
+}).catch(err => console.log('Error syncing database:', err));
