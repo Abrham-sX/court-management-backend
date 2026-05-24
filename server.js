@@ -4,16 +4,31 @@ const cors = require('cors');
 const sequelize = require('./config/database');
 require('dotenv').config();
 
-
-// ... after other middleware
-
-
 const app = express();
-app.use(cors());
+
+// CORS – allow your frontend domains
+const allowedOrigins = [
+  'http://localhost:5173',
+  'https://court-management-system.netlify.app',
+  process.env.FRONTEND_URL
+].filter(Boolean);
+
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true,
+}));
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads')); // for file access
 
-// Import routes (fixed folder typo)
+// Import routes
 const newsRoutes = require('./routes/newsRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const authRoutes = require('./routes/authRoutes');
@@ -30,10 +45,10 @@ const judgeRoutes = require('./routes/judgeRoutes');
 const lawyerRoutes = require('./routes/lawyerRoutes');
 const activityLogger = require('./middleware/activityLogger');
 
-// Use routes
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Use middleware
 app.use(activityLogger);
+
+// Mount all routes under /api
 app.use('/api/admin', adminRoutes);
 app.use('/api/clerk', clerkRoutes);
 app.use('/api/judge', judgeRoutes);
@@ -49,11 +64,16 @@ app.use('/api/reports', reportRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/notifications', notificationRoutes);
 
+// Simple root route to confirm API is running (optional)
+app.get('/api', (req, res) => {
+  res.json({ message: 'Court Management API is running' });
+});
 
 // Sync database and start server
+const PORT = process.env.PORT || 10000;
 sequelize.sync({ alter: true }).then(() => {
-    console.log('Database synced');
-    app.listen(process.env.PORT || 5000, () => {
-        console.log(`Server running on port ${process.env.PORT || 5000}`);
-    });
+  console.log('Database synced');
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 }).catch(err => console.log('Error syncing database:', err));
