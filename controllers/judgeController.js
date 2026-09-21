@@ -1,6 +1,8 @@
 const { Case, Hearing } = require('../models');
 const { Sequelize, Op } = require('sequelize');
 
+const ALLOWED_CASE_STATUSES = ['Registered', 'Reviewing', 'Ongoing', 'Scheduled', 'Adjourned', 'Closed', 'Dismissed'];
+
 exports.getStats = async (req, res) => {
   try {
     const judgeId = req.user.userId;
@@ -93,6 +95,53 @@ exports.getCases = async (req, res) => {
     res.json(result);
   } catch (error) {
     console.error('Judge cases error:', error);
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+exports.updateCaseStatus = async (req, res) => {
+  try {
+    const { caseId } = req.params;
+    const { status } = req.body;
+    const judgeId = req.user.userId;
+    const judgeUsername = req.user.username;
+    const judgeFullName = req.user.full_name;
+
+    if (!status || !ALLOWED_CASE_STATUSES.includes(status)) {
+      return res.status(400).json({
+        message: 'Invalid status',
+        allowedStatuses: ALLOWED_CASE_STATUSES,
+      });
+    }
+
+    const caseRecord = await Case.findByPk(caseId);
+    if (!caseRecord) {
+      return res.status(404).json({ message: 'Case not found' });
+    }
+
+    const isAssigned = (
+      caseRecord.assigned_judge_id === judgeId ||
+      caseRecord.judge_name === judgeUsername ||
+      (judgeFullName && caseRecord.judge_name === judgeFullName)
+    );
+
+    if (!isAssigned) {
+      return res.status(403).json({ message: 'You are not assigned to this case.' });
+    }
+
+    caseRecord.status = status;
+    await caseRecord.save();
+
+    res.json({
+      message: 'Case status updated successfully',
+      case: {
+        case_id: caseRecord.case_id,
+        case_number: caseRecord.case_number,
+        status: caseRecord.status,
+      },
+    });
+  } catch (error) {
+    console.error('Judge update case status error:', error);
     res.status(500).json({ message: 'Server error' });
   }
 };

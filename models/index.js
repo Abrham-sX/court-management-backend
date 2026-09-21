@@ -27,31 +27,36 @@ console.log('All models loaded successfully.');
 
 // Define associations
 try {
-  Case.belongsTo(User, { as: 'judge', foreignKey: 'assigned_judge_id' });
-  Case.belongsTo(User, { as: 'lawyer', foreignKey: 'lawyer_id' });
-  Case.hasMany(Hearing, { foreignKey: 'case_id' });
-  Case.hasMany(Document, { foreignKey: 'case_id' });
+  // constraints: false prevents Sequelize alter:true from trying to DROP/ADD
+  // DB-level FK constraints that don't exist on the Neon serverless database,
+  // which caused a SequelizeUnknownConstraintError crash on every startup.
+  const noConstraints = { constraints: false };
 
-  Hearing.belongsTo(Case, { foreignKey: 'case_id' });
+  Case.belongsTo(User, { as: 'judge', foreignKey: 'assigned_judge_id', ...noConstraints });
+  Case.belongsTo(User, { as: 'lawyer', foreignKey: 'lawyer_id', ...noConstraints });
+  Case.hasMany(Hearing, { foreignKey: 'case_id', ...noConstraints });
+  Case.hasMany(Document, { foreignKey: 'case_id', ...noConstraints });
 
-  Document.belongsTo(Case, { foreignKey: 'case_id' });
-  Document.belongsTo(User, { as: 'uploader', foreignKey: 'uploaded_by' });
-  Complaint.belongsTo(User, { foreignKey: 'user_id' });
-  Complaint.belongsTo(Case, { foreignKey: 'case_id' });
-  Judgment.belongsTo(Case, { foreignKey: 'case_id' });
-  Judgment.belongsTo(User, { as: 'judge', foreignKey: 'judge_id' });
-  SystemLog.belongsTo(User, { foreignKey: 'user_id' });
-  Notification.belongsTo(User, { foreignKey: 'user_id' });
+  Hearing.belongsTo(Case, { foreignKey: 'case_id', ...noConstraints });
 
-  User.hasMany(Case, { as: 'assigned_cases', foreignKey: 'assigned_judge_id' });
-  User.hasMany(Case, { as: 'lawyer_cases', foreignKey: 'lawyer_id' });
-  User.hasMany(Document, { foreignKey: 'uploaded_by' });
-  User.hasMany(Complaint, { foreignKey: 'user_id' });
-  User.hasMany(SystemLog, { foreignKey: 'user_id' });
-  User.hasMany(Notification, { foreignKey: 'user_id' });
+  Document.belongsTo(Case, { foreignKey: 'case_id', ...noConstraints });
+  Document.belongsTo(User, { as: 'uploader', foreignKey: 'uploaded_by', ...noConstraints });
+  Complaint.belongsTo(User, { foreignKey: 'user_id', ...noConstraints });
+  Complaint.belongsTo(Case, { foreignKey: 'case_id', ...noConstraints });
+  Judgment.belongsTo(Case, { foreignKey: 'case_id', ...noConstraints });
+  Judgment.belongsTo(User, { as: 'judge', foreignKey: 'judge_id', ...noConstraints });
+  SystemLog.belongsTo(User, { foreignKey: 'user_id', ...noConstraints });
+  Notification.belongsTo(User, { foreignKey: 'user_id', ...noConstraints });
+
+  User.hasMany(Case, { as: 'assigned_cases', foreignKey: 'assigned_judge_id', ...noConstraints });
+  User.hasMany(Case, { as: 'lawyer_cases', foreignKey: 'lawyer_id', ...noConstraints });
+  User.hasMany(Document, { foreignKey: 'uploaded_by', ...noConstraints });
+  User.hasMany(Complaint, { foreignKey: 'user_id', ...noConstraints });
+  User.hasMany(SystemLog, { foreignKey: 'user_id', ...noConstraints });
+  User.hasMany(Notification, { foreignKey: 'user_id', ...noConstraints });
   
-  Case.hasMany(Complaint, { foreignKey: 'case_id' });
-  Case.hasMany(Judgment, { foreignKey: 'case_id' });
+  Case.hasMany(Complaint, { foreignKey: 'case_id', ...noConstraints });
+  Case.hasMany(Judgment, { foreignKey: 'case_id', ...noConstraints });
 
   console.log('Associations defined successfully.');
 } catch (err) {

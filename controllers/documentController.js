@@ -23,7 +23,7 @@ exports.uploadDocument = (req, res) => {
       const document = await Document.create({
         case_id: parseInt(case_id, 10),
         file_name: file.originalname,
-        file_path: file.path,
+        file_path: `uploads/${file.filename}`,
         file_type: file_type || file.mimetype || 'Evidence',
         file_size: file.size,
         uploaded_by: req.user.userId,
@@ -64,11 +64,20 @@ exports.downloadDocument = async (req, res) => {
     }
 
     let filePath = document.file_path;
-    // If path starts with /uploads or uploads, normalize it
-    if (filePath.startsWith('/uploads')) filePath = filePath.substring(1);
-    
-    const resolvedPath = path.resolve(process.cwd(), filePath);
-    const uploadsRoot = path.resolve(process.cwd(), 'uploads');
+    let resolvedPath;
+    if (path.isAbsolute(filePath)) {
+      resolvedPath = filePath;
+    } else {
+      if (filePath.startsWith('/uploads')) {
+        filePath = filePath.substring(1);
+      } else if (filePath.startsWith('uploads/')) {
+        // normal case
+      } else {
+        // fallback
+        filePath = `uploads/${filePath}`;
+      }
+      resolvedPath = path.resolve(process.cwd(), filePath);
+    }
 
     if (!fs.existsSync(resolvedPath)) {
       console.error('File not found at:', resolvedPath);

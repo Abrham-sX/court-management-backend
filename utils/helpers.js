@@ -25,6 +25,6 @@ const fileFilter = (req, file, cb) => {
     cb(new Error('Only images, PDFs, Word documents, MP3, and MP4 files are allowed'));
 };
 
-const upload = multer({ storage, fileFilter, limits: { fileSize: 5 * 1024 * 1024 } }); // 5MB
+const upload = multer({ storage, fileFilter, limits: { fileSize: 20 * 1024 * 1024 } }); // 20MB
 
 module.exports = { upload };

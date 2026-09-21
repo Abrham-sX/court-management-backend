@@ -15,7 +15,12 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (
+      !origin || 
+      allowedOrigins.includes(origin) || 
+      origin.startsWith('http://localhost:') || 
+      origin.startsWith('http://127.0.0.1:')
+    ) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -71,9 +76,24 @@ app.get('/api', (req, res) => {
 
 // Sync database and start server
 const PORT = process.env.PORT || 10000;
-sequelize.sync({ alter: true }).then(() => {
-  console.log('Database synced');
+
+async function startServer() {
+  try {
+    await sequelize.sync({ alter: true });
+    console.log('Database synced (alter:true)');
+  } catch (syncErr) {
+    console.warn('alter:true sync failed, falling back to sync without alter:', syncErr.message);
+    try {
+      await sequelize.sync();
+      console.log('Database synced (no alter)');
+    } catch (fallbackErr) {
+      console.error('Database sync failed completely:', fallbackErr.message);
+    }
+  }
+
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });
-}).catch(err => console.log('Error syncing database:', err));
+}
+
+startServer();

@@ -40,8 +40,8 @@ exports.uploadCaseFile = (req, res) => {
     try {
       const document = await Document.create({
         case_id: case_id,
-        file_name: req.file.filename,
-        file_path: req.file.path,
+        file_name: req.file.originalname,
+        file_path: `uploads/${req.file.filename}`,
         file_type: req.file.mimetype,
         file_size: req.file.size,
         uploaded_by: req.user.userId,
